@@ -2,7 +2,8 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Two-Bowl Timer</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f2;color:#172720;font:16px system-ui,sans-serif}main{max-width:720px;margin:auto;padding:clamp(16px,5vw,40px)}h1{font-size:clamp(30px,7vw,54px);letter-spacing:-.06em;margin:0}header p{margin:8px 0 26px;color:#435750}.bowls,.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}button{font:inherit;cursor:pointer;border-radius:16px;border:1px solid #c6d0c9;background:white;color:inherit;min-height:50px;padding:10px}button:disabled{opacity:.55;cursor:default}button:focus-visible{outline:3px solid #225bd5;outline-offset:3px}.bowl{text-align:left;padding:clamp(10px,3vw,24px);min-height:146px;background:#e1f0e9;border:2px solid transparent;touch-action:manipulation}.bowl.b{background:#f6e7d7}.bowl[aria-pressed=true]{border-color:#253e35;box-shadow:inset 0 0 0 1px #253e35}.bowl strong,.bowl small,.bowl span{display:block}.bowl strong{font-size:1.15rem}.time{font-size:clamp(20px,5.5vw,44px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.05em;margin:10px 0}.controls{margin-top:12px}.primary{background:#183a2d;color:white;border-color:#183a2d}#status{margin:16px 0;color:#435750}section{background:white;border:1px solid #d9e0db;border-radius:20px;padding:16px;margin-top:15px}h2{margin:0 0 12px;font-size:1.25rem}dl{margin:0 0 16px}dl div{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e5ebe6}dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}#receipt{min-height:1.5em;margin:8px 0 0;color:#435750}textarea{width:100%;min-height:160px;font:inherit}
@@ -16,21 +17,28 @@
   #headLift,#complete{margin-top:8px}
   #status{margin:8px 0}
 }
+.heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bowls .bowl{min-height:clamp(175px,29dvh,260px)}
+#fullscreen{min-height:44px}
+:root:fullscreen{background:#f4f6f2}
+@media (orientation:landscape) and (max-height:540px){
+ .bowls .bowl{min-height:clamp(120px,33dvh,175px)}
+}
 </style>
 </head>
 <body>
 <main>
-<header><h1>Two-Bowl Timer</h1><p>แตะชามที่แมวเริ่มกิน แล้วแตะอีกชามเมื่อแมวสลับไปกิน</p></header>
+<header><div class="heading"><h1>Two-Bowl Timer</h1><button id="fullscreen" type="button">เต็มหน้าจอ</button></div><p id="fullscreenHelp" role="status" hidden></p><p>แตะชามที่แมวเริ่มกิน แล้วแตะอีกชามเมื่อแมวสลับไปกิน</p></header>
 <div class="bowls">
 <button class="bowl" id="A" aria-pressed="false" aria-label="จับเวลาชาม A"><strong>ชาม A</strong><span class="time" id="timeA">00:00.0</span><small id="stateA">พร้อมเริ่ม</small></button>
 <button class="bowl b" id="B" aria-pressed="false" aria-label="จับเวลาชาม B"><strong>ชาม B</strong><span class="time" id="timeB">00:00.0</span><small id="stateB">พร้อมเริ่ม</small></button>
 </div>
 <button id="headLift" aria-describedby="headLiftHint" disabled>+1 Pausing</button>
 <p id="headLiftHint">กด 1 ครั้งเมื่อแมวเงยหัวแล้วกลับมากินชามเดิม เวลาชามนั้นจะเดินต่อ</p>
-<button id="complete" class="primary" disabled>Complete · จบการเทส</button>
-<p id="status" role="status">ยังไม่เริ่มการเทส</p>
+<button id="complete" class="primary" disabled>Complete · จบการทดสอบ</button>
+<p id="status" role="status">ยังไม่เริ่มการทดสอบ</p>
 <section id="results" hidden>
-<h2>สรุปผลการเทส</h2>
+<h2>สรุปผลการทดสอบ</h2>
 <dl>
 <div><dt>First Choice</dt><dd id="first"></dd></div>
 <div><dt>เวลากินชาม A</dt><dd id="totalA"></dd></div>
@@ -44,7 +52,7 @@
 <div><dt>สลับจาก B → A</dt><dd id="BA"></dd></div>
 </dl>
 <p>0 ครั้ง = 5 คะแนน · 1–2 ครั้ง = 3 คะแนน · 3 ครั้งขึ้นไป = 1 คะแนน</p>
-<div class="controls"><button id="copy">คัดลอกผล</button><button id="reset">เริ่มการเทสใหม่</button></div>
+<div class="controls"><button id="copy">คัดลอกผล</button><button id="reset">เริ่มการทดสอบใหม่</button></div>
 <p id="receipt" role="status"></p>
 <textarea id="manualCopy" aria-label="ข้อความสรุปสำหรับคัดลอก" readonly hidden></textarea>
 </section>
@@ -89,12 +97,12 @@ function render(now) {
   for (const bowl of bowls) {
     byId(bowl).setAttribute('aria-pressed', active === bowl);
     byId(bowl).disabled = complete;
-    byId('state' + bowl).textContent = complete ? 'จบการเทส' : active === bowl ? 'กำลังจับเวลา' : first ? 'หยุดอยู่' : 'พร้อมเริ่ม';
+    byId('state' + bowl).textContent = complete ? 'จบการทดสอบ' : active === bowl ? 'กำลังจับเวลา' : first ? 'หยุดอยู่' : 'พร้อมเริ่ม';
   }
   renderHeadLift();
   byId('complete').disabled = !first || complete;
   byId('results').hidden = !complete;
-  byId('status').textContent = complete ? 'จบการเทสแล้ว' : first ? 'First Choice · ชาม ' + first + ' | กำลังจับเวลาชาม ' + active : 'ยังไม่เริ่มการเทส';
+  byId('status').textContent = complete ? 'จบการทดสอบแล้ว' : first ? 'First Choice · ชาม ' + first + ' | กำลังจับเวลาชาม ' + active : 'ยังไม่เริ่มการทดสอบ';
 }
 function renderHeadLift() {
   const button = byId('headLift');
@@ -169,6 +177,27 @@ byId('copy').onclick = async () => {
     field.focus();
     field.select();
     byId('receipt').textContent = 'เลือกข้อความไว้แล้ว กดคัดลอกได้เลย';
+  }
+};
+const fullscreenButton = byId('fullscreen');
+const fullscreenHelp = byId('fullscreenHelp');
+document.addEventListener('fullscreenchange', () => {
+  fullscreenButton.textContent = document.fullscreenElement ? 'ออกจากเต็มหน้าจอ' : 'เต็มหน้าจอ';
+});
+fullscreenButton.onclick = async () => {
+  fullscreenHelp.hidden = true;
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else if (document.fullscreenEnabled) {
+      await document.documentElement.requestFullscreen();
+    } else {
+      fullscreenHelp.textContent = 'เบราว์เซอร์นี้เปิดเต็มหน้าจอจากปุ่มไม่ได้ สำหรับ iPhone ให้เปิดใน Safari แล้วเลือก แชร์ → เพิ่มไปยังหน้าจอโฮม จากนั้นเปิดจากไอคอน';
+      fullscreenHelp.hidden = false;
+    }
+  } catch {
+    fullscreenHelp.textContent = 'เปิดหรือออกจากเต็มหน้าจอไม่ได้ในขณะนี้';
+    fullscreenHelp.hidden = false;
   }
 };
 </script>
