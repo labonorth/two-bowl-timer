@@ -24,11 +24,71 @@
 @media (orientation:landscape) and (max-height:540px){
  .bowls .bowl{min-height:clamp(120px,33dvh,175px)}
 }
+:root {
+  color-scheme: light;
+  --canvas: #f7f5ee;
+  --paper: #fffefa;
+  --ink: #202c26;
+  --muted: #526057;
+  --forest: #234b3d;
+  --sage: #e8efe8;
+  --linen: #f3ebdf;
+  --line: #b9bdb2;
+}
+body { min-height: 100vh; background: var(--canvas); color: var(--ink); }
+header h1 { font-family: Georgia, serif; font-weight: 400; letter-spacing: -.045em; }
+header p, #status, #headLiftHint, #receipt { color: var(--muted); }
+.animal { display: grid; gap: 6px; margin-bottom: 16px; }
+.animal label { font-weight: 600; }
+.animal input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+}
+button, section, textarea, #headLift {
+  background: var(--paper);
+  color: inherit;
+  border-color: var(--line);
+}
+button:focus-visible, input:focus-visible { outline: 3px solid var(--forest); outline-offset: 3px; }
+.bowls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bowl, .bowl.b { border: 2px solid var(--line); border-radius: 16px; }
+.bowl { background: var(--sage); }
+.bowl.b { background: var(--linen); }
+.bowl[aria-pressed=true] {
+  background: var(--forest);
+  border-color: var(--forest);
+  box-shadow: none;
+  color: var(--paper);
+}
+.bowl:disabled { opacity: .85; }
+.time, #totalA, #totalB, #total {
+  font-family: "Bahnschrift", "Consolas", monospace;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.primary { background: var(--forest); color: var(--paper); border-color: var(--forest); font-weight: 600; }
+dl div { border-bottom-color: var(--line); }
+dd { min-width: 0; overflow-wrap: anywhere; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .animal { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin-bottom: 8px; }
+  .animal input { min-height: 36px; }
+}
+:root:fullscreen { background: var(--canvas); }
 </style>
 </head>
 <body>
 <main>
 <header><div class="heading"><h1>Two-Bowl Timer</h1><button id="fullscreen" type="button">เต็มหน้าจอ</button></div><p id="fullscreenHelp" role="status" hidden></p><p>แตะชามที่แมวเริ่มกิน แล้วแตะอีกชามเมื่อแมวสลับไปกิน</p></header>
+<div class="animal">
+<label for="animalName">ชื่อสัตว์</label>
+<input id="animalName" type="text" placeholder="กรอกชื่อสัตว์" autocomplete="off">
+</div>
 <div class="bowls">
 <button class="bowl" id="A" aria-pressed="false" aria-label="จับเวลาชาม A"><strong>ชาม A</strong><span class="time" id="timeA">00:00.0</span><small id="stateA">พร้อมเริ่ม</small></button>
 <button class="bowl b" id="B" aria-pressed="false" aria-label="จับเวลาชาม B"><strong>ชาม B</strong><span class="time" id="timeB">00:00.0</span><small id="stateB">พร้อมเริ่ม</small></button>
@@ -40,6 +100,7 @@
 <section id="results" hidden>
 <h2>สรุปผลการทดสอบ</h2>
 <dl>
+<div><dt>ชื่อสัตว์</dt><dd id="resultName"></dd></div>
 <div><dt>First Choice</dt><dd id="first"></dd></div>
 <div><dt>เวลากินชาม A</dt><dd id="totalA"></dd></div>
 <div><dt>เวลากินชาม B</dt><dd id="totalB"></dd></div>
@@ -131,6 +192,9 @@ function finish() {
   const now = performance.now();
   stop(now);
   complete = true;
+  const animalName = byId('animalName');
+  animalName.readOnly = true;
+  byId('resultName').textContent = animalName.value.trim().replace(/\s+/g, ' ') || '—';
   byId('first').textContent = 'ชาม ' + first;
   byId('totalA').textContent = format(totals.A);
   byId('totalB').textContent = format(totals.B);
@@ -161,7 +225,10 @@ byId('reset').onclick = () => {
   byId('receipt').textContent = '';
   byId('manualCopy').hidden = true;
   render(performance.now());
-  byId('A').focus();
+  const animalName = byId('animalName');
+  animalName.readOnly = false;
+  animalName.value = '';
+  animalName.focus();
 };
 byId('copy').onclick = async () => {
   const summary = Array.from(document.querySelectorAll('#results dl div'), row =>
