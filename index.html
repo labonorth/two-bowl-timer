@@ -100,11 +100,12 @@ dd { min-width: 0; overflow-wrap: anywhere; }
 </head>
 <body>
 <main>
-<header><div class="heading"><h1>Two-Bowl Timer</h1><button id="fullscreen" type="button">เต็มหน้าจอ</button></div><p id="fullscreenHelp" role="status" hidden></p><p>แตะชามที่แมวเริ่มกิน แล้วแตะอีกชามเมื่อแมวสลับไปกิน</p></header>
+<header><div class="heading"><h1>Two-Bowl Timer</h1><button id="fullscreen" type="button">เต็มหน้าจอ</button></div><p id="fullscreenHelp" role="status" hidden></p><p>กด Start ตอนวางชาม แล้วแตะ A หรือ B เมื่อสัตว์เริ่มกิน กด Pause เพื่อพักเวลา แล้วแตะชามที่กินเพื่อจับเวลาต่อ</p></header>
 <div class="animal">
 <label for="animalName">ชื่อสัตว์</label>
 <input id="animalName" type="text" placeholder="กรอกชื่อสัตว์" autocomplete="off">
 </div>
+<div class="controls"><button id="start" class="primary" type="button">Start · วางชาม</button> <button id="pause" type="button" disabled>Pause · พักเวลา</button></div>
 <div class="bowls">
 <button class="bowl" id="A" aria-pressed="false" aria-label="จับเวลาชาม A"><strong>ชาม A</strong><span class="time" id="timeA">00:00.0</span><small id="stateA">พร้อมเริ่ม</small></button>
 <button class="bowl b" id="B" aria-pressed="false" aria-label="จับเวลาชาม B"><strong>ชาม B</strong><span class="time" id="timeB">00:00.0</span><small id="stateB">พร้อมเริ่ม</small></button>
@@ -117,6 +118,7 @@ dd { min-width: 0; overflow-wrap: anywhere; }
 <dl>
 <div><dt>ชื่อสัตว์</dt><dd id="resultName"></dd></div>
 <div><dt>First Choice</dt><dd id="first"></dd></div>
+<div><dt>เวลาจากวางชามถึงเริ่มกิน</dt><dd id="latency"></dd></div>
 <div><dt>เวลากินชาม A</dt><dd id="totalA"></dd></div>
 <div><dt>เวลากินชาม B</dt><dd id="totalB"></dd></div>
 <div><dt>เวลากินรวม</dt><dd id="total"></dd></div>
@@ -151,6 +153,8 @@ const eaten = new Set();
 let active = null;
 let last = null;
 let first = null;
+let placedAt = null;
+let firstBiteDelay = null;
 let startedAt = 0;
 let complete = false;
 let frame = 0;
@@ -259,13 +263,19 @@ function render(now) {
   showTimes(now);
   for (const bowl of bowls) {
     byId(bowl).setAttribute('aria-pressed', active === bowl);
-    byId(bowl).disabled = complete;
+    byId(bowl).disabled = placedAt === null || complete;
     byId('state' + bowl).textContent = complete ? 'จบการทดสอบ' : active === bowl ? 'กำลังจับเวลา' : first ? 'หยุดอยู่' : 'พร้อมเริ่ม';
   }
   renderHeadLift();
-  byId('complete').disabled = !first || complete;
+  byId('start').disabled = placedAt !== null;
+  byId('pause').disabled = !active;
+  byId('complete').disabled = placedAt === null || complete;
   byId('results').hidden = !complete;
-  byId('status').textContent = complete ? 'จบการทดสอบแล้ว' : first ? 'First Choice · ชาม ' + first + ' | กำลังจับเวลาชาม ' + active : 'ยังไม่เริ่มการทดสอบ';
+  let status = 'ยังไม่เริ่มการทดสอบ';
+  if (placedAt !== null) status = 'วางชามแล้ว · รอสัตว์เริ่มกิน';
+  if (first) status = 'First Choice · ชาม ' + first + ' | ' +
+    (active ? 'กำลังจับเวลาชาม ' + active : 'พักเวลา · แตะชามที่สัตว์กินเพื่อจับเวลาต่อ');
+  byId('status').textContent = complete ? 'จบการทดสอบแล้ว' : status;
 }
 function renderHeadLift() {
   const button = byId('headLift');
@@ -273,10 +283,13 @@ function renderHeadLift() {
   button.textContent = active ? '+1 Pausing · ชาม ' + active + ' (' + headLifts[active] + ')' : '+1 Pausing';
 }
 function select(bowl) {
-  if (complete || active === bowl) return;
+  if (placedAt === null || complete || active === bowl) return;
   const now = performance.now();
   stop(now);
-  if (!first) first = bowl;
+  if (!first) {
+    first = bowl;
+    firstBiteDelay = now - placedAt;
+  }
   if (last && last !== bowl) switches[last + bowl]++;
   eaten.add(bowl);
   last = bowl;
@@ -290,14 +303,15 @@ function enjoymentScore(pauses) {
   return pauses <= 2 ? 3 : 1;
 }
 function finish() {
-  if (!first || complete) return;
+  if (placedAt === null || complete) return;
   const now = performance.now();
   stop(now);
   complete = true;
   const animalName = byId('animalName');
   animalName.readOnly = true;
   byId('resultName').textContent = animalName.value.trim().replace(/\s+/g, ' ') || '—';
-  byId('first').textContent = 'ชาม ' + first;
+  byId('first').textContent = first ? 'ชาม ' + first : 'ไม่ได้กิน';
+  byId('latency').textContent = first ? format(firstBiteDelay) : '—';
   byId('totalA').textContent = format(totals.A);
   byId('totalB').textContent = format(totals.B);
   byId('total').textContent = format(totals.A + totals.B);
@@ -312,6 +326,17 @@ function finish() {
   saveResult();
   byId('copy').focus();
 }
+byId('start').onclick = () => {
+  if (placedAt !== null) return;
+  placedAt = performance.now();
+  render(placedAt);
+};
+byId('pause').onclick = () => {
+  if (!active) return;
+  const now = performance.now();
+  stop(now);
+  render(now);
+};
 for (const bowl of bowls) byId(bowl).onclick = () => select(bowl);
 byId('headLift').onclick = () => {
   if (!active) return;
@@ -321,6 +346,7 @@ byId('headLift').onclick = () => {
 byId('complete').onclick = finish;
 byId('reset').onclick = () => {
   active = last = first = null;
+  placedAt = firstBiteDelay = null;
   totals.A = totals.B = switches.AB = switches.BA = 0;
   headLifts.A = headLifts.B = 0;
   eaten.clear();
@@ -368,6 +394,7 @@ fullscreenButton.onclick = async () => {
     fullscreenHelp.hidden = false;
   }
 };
+render(performance.now());
 </script>
 </body>
 </html>
