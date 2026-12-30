@@ -123,6 +123,13 @@ dd { min-width: 0; overflow-wrap: anywhere; }
   font-family: system-ui, sans-serif;
   font-weight: 700;
 }
+.pause-icon {
+  box-sizing: content-box;
+  width: 0.2em;
+  height: 0.75em;
+  border-inline: 0.14em solid currentColor;
+  vertical-align: -0.03em;
+}
 #start {
   background: #22c55e;
   border-color: #22c55e;
@@ -147,7 +154,7 @@ dd { min-width: 0; overflow-wrap: anywhere; }
 <label for="animalName">ชื่อสัตว์</label>
 <input id="animalName" type="text" placeholder="กรอกชื่อสัตว์" autocomplete="off">
 </div>
-<div class="controls"><button id="start" class="primary" type="button"><span class="timer-icon" aria-hidden="true">▶</span> Start · วางชาม</button> <button id="pause" type="button" disabled><span class="timer-icon" aria-hidden="true">Ⅱ</span> Pause · พักเวลา</button></div>
+<div class="controls"><button id="start" class="primary" type="button"><span class="timer-icon" aria-hidden="true">▶</span> Start · วางชาม</button> <button id="pause" type="button" disabled><span class="timer-icon pause-icon" aria-hidden="true"></span> Pause · พักเวลา</button></div>
 <div class="bowls">
 <button class="bowl" id="A" aria-pressed="false" aria-label="จับเวลาชาม A"><strong>ชาม A</strong><span class="time" id="timeA">00:00.0</span></button>
 <button class="bowl b" id="B" aria-pressed="false" aria-label="จับเวลาชาม B"><strong>ชาม B</strong><span class="time" id="timeB">00:00.0</span></button>
