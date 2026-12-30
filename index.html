@@ -22,9 +22,6 @@
   #headLift,#complete{margin-top:8px}
   #status{margin:8px 0}
 }
-.heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-#fullscreen{min-height:44px}
-:root:fullscreen{background:#f4f6f2}
 :root {
   color-scheme: light;
   --canvas: #f7f5ee;
@@ -107,7 +104,6 @@ dd { min-width: 0; overflow-wrap: anywhere; }
   .animal { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin-bottom: 8px; }
   .animal input { min-height: 36px; }
 }
-:root:fullscreen { background: var(--canvas); }
 
 .history-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 .history-heading h2 { margin: 0; }
@@ -149,7 +145,7 @@ dd { min-width: 0; overflow-wrap: anywhere; }
 </head>
 <body>
 <main>
-<header><div class="heading"><h1>Two-Bowl Timer</h1><button id="fullscreen" type="button">เต็มหน้าจอ</button></div><p id="fullscreenHelp" role="status" hidden></p><p>กด Start ตอนวางชาม แล้วแตะ A หรือ B เมื่อสัตว์เริ่มกิน กด Pause เพื่อพักเวลา แล้วแตะชามที่กินเพื่อจับเวลาต่อ</p></header>
+<header><h1>Two-Bowl Timer</h1><p>กด Start ตอนวางชาม แล้วแตะ A หรือ B เมื่อสัตว์เริ่มกิน กด Pause เพื่อพักเวลา แล้วแตะชามที่กินเพื่อจับเวลาต่อ</p></header>
 <div class="animal">
 <label for="animalName">ชื่อสัตว์</label>
 <input id="animalName" type="text" placeholder="กรอกชื่อสัตว์" autocomplete="off">
@@ -419,27 +415,6 @@ byId('copy').onclick = async () => {
     field.focus();
     field.select();
     byId('receipt').textContent = 'เลือกข้อความไว้แล้ว กดคัดลอกได้เลย';
-  }
-};
-const fullscreenButton = byId('fullscreen');
-const fullscreenHelp = byId('fullscreenHelp');
-document.addEventListener('fullscreenchange', () => {
-  fullscreenButton.textContent = document.fullscreenElement ? 'ออกจากเต็มหน้าจอ' : 'เต็มหน้าจอ';
-});
-fullscreenButton.onclick = async () => {
-  fullscreenHelp.hidden = true;
-  try {
-    if (document.fullscreenElement) {
-      await document.exitFullscreen();
-    } else if (document.fullscreenEnabled) {
-      await document.documentElement.requestFullscreen();
-    } else {
-      fullscreenHelp.textContent = 'เบราว์เซอร์นี้เปิดเต็มหน้าจอจากปุ่มไม่ได้ สำหรับ iPhone ให้เปิดใน Safari แล้วเลือก แชร์ → เพิ่มไปยังหน้าจอโฮม จากนั้นเปิดจากไอคอน';
-      fullscreenHelp.hidden = false;
-    }
-  } catch {
-    fullscreenHelp.textContent = 'เปิดหรือออกจากเต็มหน้าจอไม่ได้ในขณะนี้';
-    fullscreenHelp.hidden = false;
   }
 };
 render(performance.now());
