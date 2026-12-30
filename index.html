@@ -117,6 +117,27 @@ dd { min-width: 0; overflow-wrap: anywhere; }
 #historyList li { padding: 10px 0; border-top: 1px solid var(--line); }
 #historyList summary { cursor: pointer; overflow-wrap: anywhere; }
 #historyList dl { margin: 6px 0 0; }
+.timer-icon {
+  display: inline-block;
+  margin-inline-end: 0.25em;
+  font-family: system-ui, sans-serif;
+  font-weight: 700;
+}
+#start {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #102416;
+}
+#pause {
+  background: #5b616b;
+  border-color: #5b616b;
+  color: #fff;
+}
+#complete {
+  background: #c32432;
+  border-color: #c32432;
+  color: #fff;
+}
 </style>
 </head>
 <body>
@@ -126,13 +147,13 @@ dd { min-width: 0; overflow-wrap: anywhere; }
 <label for="animalName">ชื่อสัตว์</label>
 <input id="animalName" type="text" placeholder="กรอกชื่อสัตว์" autocomplete="off">
 </div>
-<div class="controls"><button id="start" class="primary" type="button">Start · วางชาม</button> <button id="pause" type="button" disabled>Pause · พักเวลา</button></div>
+<div class="controls"><button id="start" class="primary" type="button"><span class="timer-icon" aria-hidden="true">▶</span> Start · วางชาม</button> <button id="pause" type="button" disabled><span class="timer-icon" aria-hidden="true">Ⅱ</span> Pause · พักเวลา</button></div>
 <div class="bowls">
 <button class="bowl" id="A" aria-pressed="false" aria-label="จับเวลาชาม A"><strong>ชาม A</strong><span class="time" id="timeA">00:00.0</span></button>
 <button class="bowl b" id="B" aria-pressed="false" aria-label="จับเวลาชาม B"><strong>ชาม B</strong><span class="time" id="timeB">00:00.0</span></button>
 </div>
 <button id="headLift" disabled>+1 Pausing</button>
-<button id="complete" class="primary" disabled>Complete · จบการทดสอบ</button>
+<button id="complete" class="primary" disabled><span class="timer-icon" aria-hidden="true">■</span> Complete · จบการทดสอบ</button>
 <p id="status" role="status">ยังไม่เริ่มการทดสอบ</p>
 <section id="results" hidden>
 <h2>สรุปผลการทดสอบ</h2>
